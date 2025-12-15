@@ -1,16 +1,27 @@
-@testable import VaporTest
-import VaporTesting
 import Testing
+import VaporTesting
+
+@testable import VaporTest
 
 @Suite("App Tests")
 struct VaporTestTests {
-    @Test("Test Hello World Route")
-    func helloWorld() async throws {
+    @Test("Test OK route")
+    func ok() async throws {
         try await withApp(configure: configure) { app in
-            try await app.testing().test(.GET, "hello", afterResponse: { res async in
-                #expect(res.status == .ok)
-                #expect(res.body.string == "Hello, world!")
-            })
+            try await app.testing(method: .running).test(
+                .GET, "ok",
+                beforeRequest: { req in
+                    // Inform the HTTP server that including compressed data is acceptable to enable the code path
+                    req.headers.add(name: .acceptEncoding, value: "deflate")
+                },
+                afterResponse: { res async in
+                    print(res.headers)
+                    #expect(res.status == .ok)
+                    // There should be no content-encoding header, because there's no content. Currently this will fail as the empty body has been deflate encoded.
+                    #expect(res.headers[.contentEncoding] == [])
+                    // The handler replys with an OK, no body should be present. But currently it will fail as the compressor will compress nothing which results in 8 bytes (presumably some sort of header for the compression format)
+                    #expect(res.body.readableBytes == 0)
+                })
         }
     }
 }

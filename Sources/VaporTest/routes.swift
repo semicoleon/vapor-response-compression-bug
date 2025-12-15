@@ -8,4 +8,8 @@ func routes(_ app: Application) throws {
     app.get("hello") { req async -> String in
         "Hello, world!"
     }
+
+    app.get("ok") { req async -> Response in
+        Response(status: .ok)
+    }
 }
